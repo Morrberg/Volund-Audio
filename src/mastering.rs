@@ -534,7 +534,7 @@ mod tests {
     #[test]
     fn panning_moves_both_channels_and_preserves_outside_samples() {
         let original:Vec<f32>=(0..1000).flat_map(|_|[0.2,0.3]).collect();
-        let edit=Edit{kind:"pan".into(),start:0.2,end:0.8,fade:0.01,pan_from:-1.,pan_to:-1.,pan_cycles:0};
+        let edit=Edit{kind:"pan".into(),start:0.2,end:0.8,fade:0.01,pan_from:-1.,pan_to:-1.,pan_cycles:0,..Default::default()};
         let (left,ch)=render_edits(original.clone(),1000,2,&[edit.clone()]).unwrap();assert_eq!(ch,2);assert_eq!(&left[..400],&original[..400]);assert_eq!(&left[1600..],&original[1600..]);assert_eq!(left[1001],0.);assert!((left[1000]-0.5).abs()<1e-6);assert_eq!(left[400],original[400]);assert_eq!(left[401],original[401]);
         let center=Edit{pan_from:0.,pan_to:0.,..edit.clone()};let (reset,_)=render_edits(original.clone(),1000,2,&[edit.clone(),center]).unwrap();assert_eq!(reset,original);
         let partial=Edit{start:0.4,end:0.6,pan_from:0.,pan_to:0.,..edit.clone()};let (blended,_)=render_edits(original.clone(),1000,2,&[edit.clone(),partial]).unwrap();assert_eq!(blended[801],0.);assert!((blended[1001]-0.3).abs()<1e-6);
@@ -562,7 +562,7 @@ mod tests {
     }
     #[test]
     fn mono_pan_and_periodic_motion_preserve_length_and_energy() {
-        let original=vec![0.2;1000];let edit=Edit{kind:"pan".into(),start:0.2,end:0.8,fade:0.,pan_from:-1.,pan_to:1.,pan_cycles:2};
+        let original=vec![0.2;1000];let edit=Edit{kind:"pan".into(),start:0.2,end:0.8,fade:0.,pan_from:-1.,pan_to:1.,pan_cycles:2,..Default::default()};
         let (y,ch)=render_edits(original,1000,1,&[edit]).unwrap();assert_eq!(ch,2);assert_eq!(y.len(),2000);assert_eq!(y[400+1],0.);assert!(y[700+1]>y[700]);
         for f in y.chunks_exact(2) {assert!(((f[0]*f[0]+f[1]*f[1])-0.08).abs()<1e-6)}
         let invalid=Edit{kind:"pan".into(),start:0.,end:1.,pan_to:2.,..Default::default()};assert!(render_edits(vec![0.;2000],1000,2,&[invalid]).is_err());
@@ -571,7 +571,7 @@ mod tests {
     fn pan_is_isolated_to_its_stem_and_survives_master_export() {
         let dir=std::env::temp_dir().join(format!("pan-test-{}",std::process::id()));std::fs::create_dir_all(&dir).unwrap();
         let source:Vec<f32>=(0..44100).flat_map(|_|[0.1,0.2]).collect();for name in ["Synth.wav","Vocals.wav"] {std::fs::write(dir.join(name),wav(&source,44100,24,true).unwrap()).unwrap();}
-        let track=|stem:&str,edits|MixTrack{restoration:None,stem:stem.into(),gain_db:0.,mute:false,solo:false,edits};let edit=Edit{kind:"pan".into(),start:0.2,end:0.8,fade:0.01,pan_from:-1.,pan_to:-1.,pan_cycles:0};
+        let track=|stem:&str,edits|MixTrack{restoration:None,stem:stem.into(),gain_db:0.,mute:false,solo:false,edits};let edit=Edit{kind:"pan".into(),start:0.2,end:0.8,fade:0.01,pan_from:-1.,pan_to:-1.,pan_cycles:0,..Default::default()};
         let y=mix(&dir,&[track("Synth.wav",vec![edit.clone()]),track("Vocals.wav",vec![])],44100).unwrap();assert!((y[44100]-0.4).abs()<1e-6);assert!((y[44101]-0.2).abs()<1e-6);
         let r=Request{mix_edits:vec![],jingles:Jingles::default(),title:"Pan".into(),artist:"".into(),album:"".into(),tracks:vec![track("Synth.wav",vec![edit])],profiles:vec![profile("CD")]};let archive=render_batch(&dir,&r).unwrap();let mut z=zip::ZipArchive::new(Cursor::new(archive)).unwrap();let mut bytes=Vec::new();std::io::Read::read_to_end(&mut z.by_name("Pan - mastered - CD.wav").unwrap(),&mut bytes).unwrap();let mut reader=hound::WavReader::new(Cursor::new(bytes)).unwrap();let samples=reader.samples::<i16>().map(Result::unwrap).collect::<Vec<_>>();assert_eq!(samples[44101],0);assert_ne!(samples[44100],0);std::fs::remove_dir_all(dir).unwrap();
     }

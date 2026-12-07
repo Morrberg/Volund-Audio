@@ -169,7 +169,6 @@ fn start_editor_pump(app: tauri::AppHandle) {
 #[tauri::command]
 pub fn open_plugin(app: tauri::AppHandle, path: String, sample_rate: u32, state: Option<String>, profile_id: String) -> Result<(), String> {
     use std::sync::{Arc, Mutex, mpsc};
-    use tauri::Manager;
     use vst3_host::Vst3Host;
     let path = approved_plugin_path(&path)?;
     if !["Spotify", "Vinyl", "CD", "Kassett"].contains(&profile_id.as_str()) { return Err("Okänd masteringprofil".into()); }
@@ -208,7 +207,6 @@ pub fn open_plugin(app: tauri::AppHandle, path: String, sample_rate: u32, state:
 pub fn save_plugin_state(app: tauri::AppHandle, path: String, profile_id: String) -> Result<Option<String>, String> {
     use base64::{engine::general_purpose::STANDARD, Engine as _};
     use std::sync::mpsc;
-    use tauri::Manager;
     let path = approved_plugin_path(&path)?;
     if !["Spotify", "Vinyl", "CD", "Kassett"].contains(&profile_id.as_str()) { return Err("Okänd masteringprofil".into()); }
     let key = format!("{profile_id}\0{}", path.to_string_lossy());
